@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text;
 
 namespace AuRideShare.Api.Controllers;
@@ -36,6 +37,11 @@ public class AuthController : ControllerBase
             return Unauthorized("Forkert email eller password.");
         }
 
+        if (!bruger.EmailConfirmed)
+        {
+            return Unauthorized("Bekræft din email, før du logger ind.");
+        }
+
         var passwordResult = _passwordHasher.VerifyHashedPassword(
             bruger,
             bruger.PasswordHash,
@@ -47,6 +53,68 @@ public class AuthController : ControllerBase
         }
 
         return Ok(new LoginResponse(CreateToken(bruger), bruger));
+    }
+
+    [HttpPost("confirm-email")]
+    public IActionResult ConfirmEmail(ConfirmEmailRequest request)
+    {
+        if (request.UserId <= 0 || string.IsNullOrWhiteSpace(request.Token))
+        {
+            return BadRequest("Bekræftelseslinket er ugyldigt.");
+        }
+
+        var bruger = _brugerRepository.HentPaaId(request.UserId);
+        if (bruger is null)
+        {
+            return BadRequest("Bekræftelseslinket er ugyldigt.");
+        }
+
+        if (bruger.EmailConfirmed)
+        {
+            return Ok("Emailadressen er allerede bekræftet.");
+        }
+
+        if (bruger.EmailConfirmationTokenExpires is null ||
+            bruger.EmailConfirmationTokenExpires <= DateTime.UtcNow ||
+            string.IsNullOrWhiteSpace(bruger.EmailConfirmationTokenHash))
+        {
+            return BadRequest("Bekræftelseslinket er udløbet.");
+        }
+
+        var tokenHash = EmailConfirmationService.HashToken(request.Token);
+        var storedHash = Encoding.UTF8.GetBytes(bruger.EmailConfirmationTokenHash);
+        var receivedHash = Encoding.UTF8.GetBytes(tokenHash);
+        if (storedHash.Length != receivedHash.Length ||
+            !CryptographicOperations.FixedTimeEquals(storedHash, receivedHash))
+        {
+            return BadRequest("Bekræftelseslinket er ugyldigt.");
+        }
+
+        bruger.EmailConfirmed = true;
+        bruger.EmailConfirmationTokenHash = null;
+        bruger.EmailConfirmationTokenExpires = null;
+        _brugerRepository.Opdater(bruger);
+
+        return Ok("Emailadressen er bekræftet.");
+    }
+
+    [HttpPost("resend-confirmation")]
+    public IActionResult ResendConfirmation(ResendConfirmationRequest request)
+    {
+        var email = request.Email.Trim();
+        if (!string.IsNullOrWhiteSpace(email))
+        {
+            var bruger = _brugerRepository.HentPaaEmail(email);
+            if (bruger is not null && !bruger.EmailConfirmed)
+            {
+                var confirmationToken = EmailConfirmationService.CreateToken();
+                bruger.EmailConfirmationTokenHash = confirmationToken.Hash;
+                bruger.EmailConfirmationTokenExpires = confirmationToken.Expires;
+                _brugerRepository.Opdater(bruger);
+            }
+        }
+
+        return Ok("Hvis brugeren findes og mangler bekræftelse, er anmodningen modtaget.");
     }
 
     private string CreateToken(Bruger bruger)
@@ -75,3 +143,5 @@ public class AuthController : ControllerBase
 
 public record LoginRequest(string Email, string Password);
 public record LoginResponse(string Token, Bruger User);
+public record ConfirmEmailRequest(int UserId, string Token);
+public record ResendConfirmationRequest(string Email);

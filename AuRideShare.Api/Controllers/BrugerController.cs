@@ -2,6 +2,7 @@ using AuRideShare.Api.Models;
 using AuRideShare.Api.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using System.Net.Mail;
 
 namespace AuRideShare.Api.Controllers;
 
@@ -45,10 +46,33 @@ public class BrugerController : ControllerBase
             return BadRequest("Navn, email og password skal udfyldes.");
         }
 
+        var email = request.Email.Trim().ToLowerInvariant();
+
+        if (!MailAddress.TryCreate(email, out var parsedEmail) ||
+            parsedEmail.Address != email)
+        {
+            return BadRequest("Email-adressen er ugyldig.");
+        }
+
+        if (!email.EndsWith("@au.dk", StringComparison.OrdinalIgnoreCase))
+        {
+            return BadRequest("Email-adressen skal være en AU-email.");
+        }
+
+        if (_brugerRepository.HentPaaEmail(email) is not null)
+        {
+            return Conflict("Der findes allerede en bruger med denne email.");
+        }
+
+        var confirmationToken = EmailConfirmationService.CreateToken();
+
         var bruger = new Bruger
         {
             Navn = request.Navn,
-            Email = request.Email
+            Email = email,
+            EmailConfirmed = false,
+            EmailConfirmationTokenHash = confirmationToken.Hash,
+            EmailConfirmationTokenExpires = confirmationToken.Expires
         };
         bruger.PasswordHash = _passwordHasher.HashPassword(bruger, request.Password);
 
