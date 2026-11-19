@@ -2,6 +2,7 @@ using AuRideShare.Api.Models;
 using AuRideShare.Api.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
@@ -35,6 +36,7 @@ public class AuthController : ControllerBase
     }
 
     [HttpPost("login")]
+    [EnableRateLimiting("auth")]
     public ActionResult<LoginResponse> Login(LoginRequest request)
     {
         var bruger = _brugerRepository.HentPaaEmail(request.Email);
@@ -62,6 +64,7 @@ public class AuthController : ControllerBase
     }
 
     [HttpPost("confirm-email")]
+    [EnableRateLimiting("email-confirmation")]
     public IActionResult ConfirmEmail(ConfirmEmailRequest request)
     {
         if (request.UserId <= 0 || string.IsNullOrWhiteSpace(request.Token))
@@ -84,7 +87,9 @@ public class AuthController : ControllerBase
             bruger.EmailConfirmationTokenExpires <= DateTime.UtcNow ||
             string.IsNullOrWhiteSpace(bruger.EmailConfirmationTokenHash))
         {
-            return BadRequest("Bekræftelseslinket er udløbet.");
+            return StatusCode(
+                StatusCodes.Status410Gone,
+                "Bekræftelseslinket er udløbet.");
         }
 
         var tokenHash = EmailConfirmationService.HashToken(request.Token);
@@ -93,7 +98,7 @@ public class AuthController : ControllerBase
         if (storedHash.Length != receivedHash.Length ||
             !CryptographicOperations.FixedTimeEquals(storedHash, receivedHash))
         {
-            return BadRequest("Bekræftelseslinket er ugyldigt.");
+            return NotFound("Bekræftelseslinket er ugyldigt.");
         }
 
         bruger.EmailConfirmed = true;
@@ -106,6 +111,7 @@ public class AuthController : ControllerBase
 
     [HttpPost("resend-confirmation")]
     [HttpPost("resend-confirmation-email")]
+    [EnableRateLimiting("auth")]
     public async Task<IActionResult> ResendConfirmation(
         ResendConfirmationRequest request,
         CancellationToken cancellationToken)

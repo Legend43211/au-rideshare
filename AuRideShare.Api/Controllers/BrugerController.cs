@@ -1,5 +1,6 @@
 using AuRideShare.Api.Models;
 using AuRideShare.Api.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using System.Net.Mail;
@@ -8,6 +9,7 @@ namespace AuRideShare.Api.Controllers;
 
 [ApiController]
 [Route("api/brugere")]
+[Authorize]
 public class BrugerController : ControllerBase
 {
     private readonly IBrugerRepository _brugerRepository;
@@ -46,6 +48,7 @@ public class BrugerController : ControllerBase
     }
 
     [HttpPost]
+    [AllowAnonymous]
     public async Task<ActionResult<Bruger>> OpretBruger(
         OpretBrugerRequest request,
         CancellationToken cancellationToken)
