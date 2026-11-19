@@ -2,9 +2,15 @@ import { useState } from 'react'
 
 // Side til at logge ind eller oprette en bruger.
 // notice er en besked, fx "Din session er udløbet".
-function LoginPage({ notice, onLogin, onCreateUser }) {
+function LoginPage({ notice, onLogin, onCreateUser, onResendConfirmation}) {
   const [loginForm, setLoginForm] = useState({ email: '', password: '' })
   const [userForm, setUserForm] = useState({ navn: '', email: '', password: '' })
+  const [resendEmail, setResendEmail] = useState('')
+
+  function submitResend(event) {
+    event.preventDefault()
+    onResendConfirmation(resendEmail.trim())
+  }
 
   function submitLogin(event) {
     event.preventDefault()
@@ -31,13 +37,43 @@ function LoginPage({ notice, onLogin, onCreateUser }) {
 
       <section className="panel login-panel">
         <h2>Opret bruger</h2>
+        <p>
+          Opret dig med din AU-mail.
+          Du vil modtage et aktiveringslink på din email,
+          som skal bekræftes, før du kan logge ind.
+        </p>
         <form onSubmit={submitCreateUser}>
           <input required placeholder="Navn" value={userForm.navn} onChange={(event) => setUserForm({ ...userForm, navn: event.target.value })} />
-          <input required type="email" placeholder="AU-email" value={userForm.email} onChange={(event) => setUserForm({ ...userForm, email: event.target.value })} />
+          <input required type="email" placeholder="AU-email (Studienummer@post.au.dk)" autoComlete="email" value={userForm.email} onChange={(event) => setUserForm({ ...userForm, email: event.target.value })} />
           <input required minLength="6" type="password" placeholder="Password" value={userForm.password} onChange={(event) => setUserForm({ ...userForm, password: event.target.value })} />
           <button type="submit">Opret bruger</button>
         </form>
       </section>
+
+      <section className="panel login-panel">
+      <h2>Gensend aktiveringsmail</h2>
+
+      <p>
+        Har du ikke modtaget din aktiveringsmail?
+        Indtast din AU-mail for at få et nyt link.
+      </p>
+
+      <form onSubmit={submitResend}>
+        <input
+          required
+          type="email"
+          placeholder="Din AU-email"
+          value={resendEmail}
+          onChange={(event) =>
+            setResendEmail(event.target.value)
+          }
+        />
+
+        <button type="submit">
+          Send aktiveringsmail igen
+        </button>
+      </form>
+    </section>
     </>
   )
 }
