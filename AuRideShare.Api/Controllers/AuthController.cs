@@ -17,15 +17,21 @@ public class AuthController : ControllerBase
     private readonly IBrugerRepository _brugerRepository;
     private readonly IPasswordHasher<Bruger> _passwordHasher;
     private readonly IConfiguration _configuration;
+    private readonly IEmailSender _emailSender;
+    private readonly ILogger<AuthController> _logger;
 
     public AuthController(
         IBrugerRepository brugerRepository,
         IPasswordHasher<Bruger> passwordHasher,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        IEmailSender emailSender,
+        ILogger<AuthController> logger)
     {
         _brugerRepository = brugerRepository;
         _passwordHasher = passwordHasher;
         _configuration = configuration;
+        _emailSender = emailSender;
+        _logger = logger;
     }
 
     [HttpPost("login")]
@@ -99,7 +105,10 @@ public class AuthController : ControllerBase
     }
 
     [HttpPost("resend-confirmation")]
-    public IActionResult ResendConfirmation(ResendConfirmationRequest request)
+    [HttpPost("resend-confirmation-email")]
+    public async Task<IActionResult> ResendConfirmation(
+        ResendConfirmationRequest request,
+        CancellationToken cancellationToken)
     {
         var email = request.Email.Trim();
         if (!string.IsNullOrWhiteSpace(email))
@@ -111,6 +120,33 @@ public class AuthController : ControllerBase
                 bruger.EmailConfirmationTokenHash = confirmationToken.Hash;
                 bruger.EmailConfirmationTokenExpires = confirmationToken.Expires;
                 _brugerRepository.Opdater(bruger);
+
+                var frontendUrl = _configuration["FRONTEND_URL"]
+                    ?? "https://au-rideshare-frontend.onrender.com";
+                var confirmationUrl =
+                    $"{frontendUrl.TrimEnd('/')}/confirm-email" +
+                    $"?userId={bruger.Id}" +
+                    $"&token={Uri.EscapeDataString(confirmationToken.Token)}";
+
+                try
+                {
+                    await _emailSender.SendEmailConfirmationAsync(
+                        bruger.Email,
+                        confirmationUrl,
+                        cancellationToken);
+                }
+                catch (Exception exception) when (
+                    exception is InvalidOperationException ||
+                    exception is HttpRequestException)
+                {
+                    _logger.LogError(
+                        exception,
+                        "Aktiveringsmailen kunne ikke gensendes til bruger {Email}.",
+                        bruger.Email);
+                    return StatusCode(
+                        StatusCodes.Status502BadGateway,
+                        "Aktiveringsmailen kunne ikke sendes.");
+                }
             }
         }
 

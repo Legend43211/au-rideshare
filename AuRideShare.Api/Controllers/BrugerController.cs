@@ -12,13 +12,22 @@ public class BrugerController : ControllerBase
 {
     private readonly IBrugerRepository _brugerRepository;
     private readonly IPasswordHasher<Bruger> _passwordHasher;
+    private readonly IEmailSender _emailSender;
+    private readonly IConfiguration _configuration;
+    private readonly ILogger<BrugerController> _logger;
 
     public BrugerController(
         IBrugerRepository brugerRepository,
-        IPasswordHasher<Bruger> passwordHasher)
+        IPasswordHasher<Bruger> passwordHasher,
+        IEmailSender emailSender,
+        IConfiguration configuration,
+        ILogger<BrugerController> logger)
     {
         _brugerRepository = brugerRepository;
         _passwordHasher = passwordHasher;
+        _emailSender = emailSender;
+        _configuration = configuration;
+        _logger = logger;
     }
 
     [HttpGet]
@@ -37,7 +46,9 @@ public class BrugerController : ControllerBase
     }
 
     [HttpPost]
-    public ActionResult<Bruger> OpretBruger(OpretBrugerRequest request)
+    public async Task<ActionResult<Bruger>> OpretBruger(
+        OpretBrugerRequest request,
+        CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(request.Navn) ||
             string.IsNullOrWhiteSpace(request.Email) ||
@@ -79,6 +90,33 @@ public class BrugerController : ControllerBase
         bruger.PasswordHash = _passwordHasher.HashPassword(bruger, request.Password);
 
         var oprettetBruger = _brugerRepository.Opret(bruger);
+
+        var frontendUrl = _configuration["FRONTEND_URL"]
+            ?? "https://au-rideshare-frontend.onrender.com";
+        var confirmationUrl =
+            $"{frontendUrl.TrimEnd('/')}/confirm-email" +
+            $"?userId={oprettetBruger.Id}" +
+            $"&token={Uri.EscapeDataString(confirmationToken.Token)}";
+
+        try
+        {
+            await _emailSender.SendEmailConfirmationAsync(
+                oprettetBruger.Email,
+                confirmationUrl,
+                cancellationToken);
+        }
+        catch (Exception exception) when (
+            exception is InvalidOperationException ||
+            exception is HttpRequestException)
+        {
+            _logger.LogError(
+                exception,
+                "Aktiveringsmailen kunne ikke sendes til bruger {Email}.",
+                oprettetBruger.Email);
+            return StatusCode(
+                StatusCodes.Status502BadGateway,
+                "Brugeren blev oprettet, men aktiveringsmailen kunne ikke sendes.");
+        }
 
         return CreatedAtAction(nameof(HentPaaId), new { id = oprettetBruger.Id }, oprettetBruger);
     }

@@ -41,6 +41,8 @@ builder.Services.AddDbContext<RideShareDbContext>(options =>
 builder.Services.AddScoped<IBrugerRepository, EfBrugerRepository>();
 builder.Services.AddScoped<ITurRepository, EfTurRepository>();
 builder.Services.AddScoped<IBookingRepository, EfBookingRepository>();
+builder.Services.AddHttpClient();
+builder.Services.AddScoped<IEmailSender, ResendEmailSender>();
 
 builder.Services.AddCors(options =>
 {
