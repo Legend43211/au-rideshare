@@ -54,9 +54,11 @@ public class BrugerController : ControllerBase
             return BadRequest("Email-adressen er ugyldig.");
         }
 
-        if (!email.EndsWith("@au.dk", StringComparison.OrdinalIgnoreCase))
+        if (!email.EndsWith("@post.au.dk", StringComparison.OrdinalIgnoreCase) &&
+            !email.EndsWith("@uni.au.dk", StringComparison.OrdinalIgnoreCase))
         {
-            return BadRequest("Email-adressen skal være en AU-email.");
+            return BadRequest(
+                "Email-adressen skal være en AU-email på @post.au.dk eller @uni.au.dk.");
         }
 
         if (_brugerRepository.HentPaaEmail(email) is not null)
