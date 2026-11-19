@@ -98,7 +98,7 @@ function App() {
     setError('')
     setMessage('')
     try {
-    await apiRequest('/auth/resend-confirmation-email', {
+    await apiRequest('/auth/resend-confirmation', {
       method: 'POST',
       body: JSON.stringify({ email }),
     })

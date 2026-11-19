@@ -17,9 +17,24 @@ function LoginPage({ notice, onLogin, onCreateUser, onResendConfirmation}) {
     onLogin(loginForm.email, loginForm.password)
   }
 
-  function submitCreateUser(event) {
-    event.preventDefault()
-    onCreateUser(userForm)
+  function submitCreateUser(event) //Kontrollere email formalia
+  {event.preventDefault()
+
+  const email = userForm.email.trim().toLowerCase()
+
+  const validAUEmail =
+    email.endsWith('@post.au.dk') ||
+    email.endsWith('@uni.au.dk')
+
+  if (!validAUEmail) {
+    alert('Du skal anvende en gyldig AU-emailadresse.')
+    return
+  }
+
+  onCreateUser({
+    ...userForm,
+    email
+  })
   }
 
   return (
@@ -44,7 +59,7 @@ function LoginPage({ notice, onLogin, onCreateUser, onResendConfirmation}) {
         </p>
         <form onSubmit={submitCreateUser}>
           <input required placeholder="Navn" value={userForm.navn} onChange={(event) => setUserForm({ ...userForm, navn: event.target.value })} />
-          <input required type="email" placeholder="AU-email (Studienummer@post.au.dk)" autoComlete="email" value={userForm.email} onChange={(event) => setUserForm({ ...userForm, email: event.target.value })} />
+          <input required type="email" placeholder="AU-email (@post.au.dk eller uni.au.dk)" autoComlete="email" value={userForm.email} onChange={(event) => setUserForm({ ...userForm, email: event.target.value })} />
           <input required minLength="6" type="password" placeholder="Password" value={userForm.password} onChange={(event) => setUserForm({ ...userForm, password: event.target.value })} />
           <button type="submit">Opret bruger</button>
         </form>

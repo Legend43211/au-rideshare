@@ -36,12 +36,20 @@ export default function VerifyEmailPage() {
       } catch (error) {
         if (cancelled) return
 
-        if (error.status === 410) {
-          setStatus('expired')
-        } else if (error.status === 400 || error.status === 404) {
-          setStatus('invalid')
+        const errorMessage = error.message || ''
+
+        if (
+        error.status === 400 &&
+        errorMessage.toLowerCase().includes('udløbet')
+        ) {
+        setStatus('expired')
+        } else if (
+        error.status === 400 ||
+        error.status === 404
+        ) {
+        setStatus('invalid')
         } else {
-          setStatus('error')
+        setStatus('error')
         }
       }
     }
