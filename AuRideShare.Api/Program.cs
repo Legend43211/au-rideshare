@@ -7,6 +7,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Npgsql;
 using System.Text;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -34,6 +36,22 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         };
     });
 builder.Services.AddAuthorization();
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddFixedWindowLimiter("auth", limiter =>
+    {
+        limiter.PermitLimit = 5;
+        limiter.Window = TimeSpan.FromMinutes(1);
+        limiter.QueueLimit = 0;
+    });
+    options.AddFixedWindowLimiter("email-confirmation", limiter =>
+    {
+        limiter.PermitLimit = 10;
+        limiter.Window = TimeSpan.FromMinutes(1);
+        limiter.QueueLimit = 0;
+    });
+});
 
 builder.Services.AddDbContext<RideShareDbContext>(options =>
     options.UseNpgsql(databaseConnectionString));
@@ -41,6 +59,8 @@ builder.Services.AddDbContext<RideShareDbContext>(options =>
 builder.Services.AddScoped<IBrugerRepository, EfBrugerRepository>();
 builder.Services.AddScoped<ITurRepository, EfTurRepository>();
 builder.Services.AddScoped<IBookingRepository, EfBookingRepository>();
+builder.Services.AddHttpClient();
+builder.Services.AddScoped<IEmailSender, ResendEmailSender>();
 
 builder.Services.AddCors(options =>
 {
@@ -61,6 +81,7 @@ using (var scope = app.Services.CreateScope())
 }
 
 app.UseCors("TillladFrontend");
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();

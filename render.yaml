@@ -13,6 +13,12 @@ services:
         fromDatabase:
           name: au-rideshare-db
           property: connectionString
+      - key: RESEND_API_KEY
+        sync: false
+      - key: MAIL_FROM
+        value: AU RideShare <onboarding@resend.dev>
+      - key: FRONTEND_URL
+        value: https://au-rideshare-frontend.onrender.com
 
   - type: web
     name: au-rideshare-frontend
