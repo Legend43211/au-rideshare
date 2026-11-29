@@ -59,7 +59,7 @@ function LoginPage({ notice, onLogin, onCreateUser, onResendConfirmation}) {
         </p>
         <form onSubmit={submitCreateUser}>
           <input required placeholder="Navn" value={userForm.navn} onChange={(event) => setUserForm({ ...userForm, navn: event.target.value })} />
-          <input required type="email" placeholder="AU-email (@post.au.dk eller uni.au.dk)" autoComlete="email" value={userForm.email} onChange={(event) => setUserForm({ ...userForm, email: event.target.value })} />
+          <input required type="email" placeholder="AU-email (@post.au.dk eller uni.au.dk)" autoComplete="email" value={userForm.email} onChange={(event) => setUserForm({ ...userForm, email: event.target.value })} />
           <input required minLength="6" type="password" placeholder="Password" value={userForm.password} onChange={(event) => setUserForm({ ...userForm, password: event.target.value })} />
           <button type="submit">Opret bruger</button>
         </form>

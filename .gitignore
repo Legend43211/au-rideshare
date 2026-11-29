@@ -26,3 +26,4 @@ obj/
 .DS_Store
 Thumbs.db
 *.db
+.env

@@ -38,10 +38,7 @@ export default function VerifyEmailPage() {
 
         const errorMessage = error.message || ''
 
-        if (
-        error.status === 400 &&
-        errorMessage.toLowerCase().includes('udløbet')
-        ) {
+        if (error.status === 410) {
         setStatus('expired')
         } else if (
         error.status === 400 ||

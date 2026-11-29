@@ -44,8 +44,9 @@ function App() {
   }
 
   useEffect(() => {
-    loadData().catch((requestError) => setError(requestError.message))
-  }, [])
+  if (loggedIn) {
+    loadData().catch((requestError) => handleError(requestError))
+  }}, [loggedIn])
 
   // Fjern beskeder, når man skifter side.
   useEffect(() => {
@@ -94,10 +95,29 @@ function App() {
     }
   }
 
-  async function createUser(form) {
-    setError('')
-    setMessage('')
-    try {
+async function createUser(form) {
+  setError('')
+  setMessage('')
+
+  try {
+    await apiRequest('/brugere', {
+      method: 'POST',
+      body: JSON.stringify(form),
+    })
+
+    setMessage(
+      'Brugeren er oprettet! Tjek din AU-mail for at bekræfte din konto.'
+    )
+  } catch (requestError) {
+    setError(requestError.message)
+  }
+}
+
+async function resendConfirmationEmail(email) {
+  setError('')
+  setMessage('')
+
+  try {
     await apiRequest('/auth/resend-confirmation', {
       method: 'POST',
       body: JSON.stringify({ email }),
@@ -107,11 +127,9 @@ function App() {
       'Hvis mailadressen er registreret, modtager du en ny aktiveringsmail.'
     )
   } catch (requestError) {
-    setError(
-      'Kunne ikke sende anmodningen. Prøv igen senere.'
-    )
+    setError('Kunne ikke sende anmodningen. Prøv igen senere.')
   }
-  }
+}
 
   // createTrip returnerer true, hvis det lykkedes, så formularen kan nulstilles.
   async function createTrip(tripData) {
