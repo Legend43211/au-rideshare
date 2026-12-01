@@ -9,6 +9,11 @@ public class Bruger
     public string Navn { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
     public bool ErChauffoer { get; set; } = false;
+    public bool EmailConfirmed { get; set; } = true;
+    [JsonIgnore]
+    public string? EmailConfirmationTokenHash { get; set; }
+    [JsonIgnore]
+    public DateTime? EmailConfirmationTokenExpires { get; set; }
     [JsonIgnore]
     public string PasswordHash { get; set; } = string.Empty;
 }

@@ -11,6 +11,7 @@ public interface IBrugerRepository
     Bruger? HentPaaId(int id);
     Bruger? HentPaaEmail(string email);
     Bruger Opret(Bruger bruger);
+    bool Opdater(Bruger bruger);
     bool GoerTilChauffoer(int id);
 }
 
@@ -25,14 +26,25 @@ public class EfBrugerRepository : IBrugerRepository
 
     public Bruger? HentPaaId(int id) => _db.Brugere.Find(id);
 
-    public Bruger? HentPaaEmail(string email) =>
-        _db.Brugere.FirstOrDefault(b => b.Email == email);
+    public Bruger? HentPaaEmail(string email)
+    {
+        var normalizedEmail = email.Trim().ToLowerInvariant();
+        return _db.Brugere.FirstOrDefault(
+            b => b.Email.ToLower() == normalizedEmail);
+    }
 
     public Bruger Opret(Bruger bruger)
     {
         _db.Brugere.Add(bruger);
         _db.SaveChanges();
         return bruger;
+    }
+
+    public bool Opdater(Bruger bruger)
+    {
+        _db.Brugere.Update(bruger);
+        _db.SaveChanges();
+        return true;
     }
 
     public bool GoerTilChauffoer(int id)

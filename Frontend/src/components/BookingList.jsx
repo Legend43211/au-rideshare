@@ -7,11 +7,20 @@ function bookingStatusLabel(status) {
 
 // Liste over bookinger. Chaufføren på turen kan acceptere eller afvise.
 function BookingList({ bookings, trips, users, currentUser, onUpdate }) {
+  // Vis kun mine bookinger (som passager) og bookinger på mine ture (som chauffør).
+ // Skjul bookinger på ture, der allerede er kørt. Den næste tur står øverst.
+  const myBookings = bookings
+    .map((booking) => ({ booking, trip: trips.find((t) => t.id === booking.turId) }))
+    .filter(({ booking, trip }) =>
+      currentUser &&
+      (booking.passagerId === currentUser.id || trip?.chauffoerId === currentUser.id) &&
+      (!trip || new Date(trip.afgangsTidspunkt) > new Date()))
+    .sort((a, b) => new Date(a.trip?.afgangsTidspunkt) - new Date(b.trip?.afgangsTidspunkt))
+
   return (
     <section className="panel wide">
       <h2>Bookinger</h2>
-      {bookings.length === 0 ? <p className="empty">Ingen bookinger endnu.</p> : bookings.map((booking) => {
-        const trip = trips.find((t) => t.id === booking.turId)
+      {myBookings.length === 0 ? <p className="empty">Ingen bookinger endnu.</p> : myBookings.map(({ booking, trip }) => {
         const passenger = users.find((user) => user.id === booking.passagerId)
         const isDriver = currentUser && trip?.chauffoerId === currentUser.id
         return (

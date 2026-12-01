@@ -7,6 +7,7 @@ import LoginPage from './components/LoginPage.jsx'
 import TripForm from './components/TripForm.jsx'
 import TripList from './components/TripList.jsx'
 import BookingList from './components/BookingList.jsx'
+import VerifyEmailPage from "./components/VerifyEmailPage.jsx";
 
 // Husker hvem der er logget ind, også efter at siden er genindlæst.
 function readStoredUserId() {
@@ -43,8 +44,9 @@ function App() {
   }
 
   useEffect(() => {
-    loadData().catch((requestError) => setError(requestError.message))
-  }, [])
+  if (loggedIn) {
+    loadData().catch((requestError) => handleError(requestError))
+  }}, [loggedIn])
 
   // Fjern beskeder, når man skifter side.
   useEffect(() => {
@@ -93,18 +95,41 @@ function App() {
     }
   }
 
-  async function createUser(form) {
-    setError('')
-    try {
-      await apiRequest('/brugere', {
-        method: 'POST',
-        body: JSON.stringify(form),
-      })
-      await login(form.email, form.password)
-    } catch (requestError) {
-      setError(requestError.message)
-    }
+async function createUser(form) {
+  setError('')
+  setMessage('')
+
+  try {
+    await apiRequest('/brugere', {
+      method: 'POST',
+      body: JSON.stringify(form),
+    })
+
+    setMessage(
+      'Brugeren er oprettet! Tjek din AU-mail for at bekræfte din konto.'
+    )
+  } catch (requestError) {
+    setError(requestError.message)
   }
+}
+
+async function resendConfirmationEmail(email) {
+  setError('')
+  setMessage('')
+
+  try {
+    await apiRequest('/auth/resend-confirmation', {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    })
+
+    setMessage(
+      'Hvis mailadressen er registreret, modtager du en ny aktiveringsmail.'
+    )
+  } catch (requestError) {
+    setError('Kunne ikke sende anmodningen. Prøv igen senere.')
+  }
+}
 
   // createTrip returnerer true, hvis det lykkedes, så formularen kan nulstilles.
   async function createTrip(tripData) {
@@ -178,7 +203,8 @@ function App() {
 
       <main className="layout">
         <Routes>
-          <Route path="/login" element={loggedIn ? <Navigate to="/ture" replace /> : <LoginPage notice={loginNotice} onLogin={submitLogin} onCreateUser={createUser} />} />
+          <Route path="/confirm-email" element={<VerifyEmailPage />} />
+          <Route path="/login" element={loggedIn ? <Navigate to="/ture" replace /> : <LoginPage notice={loginNotice} onLogin={submitLogin} onCreateUser={createUser} onResendConfirmation={resendConfirmationEmail}/>} />
           <Route path="/ture" element={needLogin(<TripList trips={trips} currentUser={currentUser} onBook={bookTrip} onRefresh={refresh} />)} />
           <Route path="/opret-tur" element={needLogin(<TripForm currentUser={currentUser} onCreateTrip={createTrip} onBecomeDriver={becomeDriver} />)} />
           <Route path="/bookinger" element={needLogin(<BookingList bookings={bookings} trips={trips} users={users} currentUser={currentUser} onUpdate={updateBooking} />)} />

@@ -13,4 +13,11 @@ public class RideShareDbContext : DbContext
     public DbSet<Bruger> Brugere => Set<Bruger>();
     public DbSet<Tur> Ture => Set<Tur>();
     public DbSet<Booking> Bookinger => Set<Booking>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<Bruger>()
+            .HasIndex(bruger => bruger.Email)
+            .IsUnique();
+    }
 }
